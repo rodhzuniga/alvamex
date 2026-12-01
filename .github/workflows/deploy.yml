@@ -23,7 +23,7 @@ jobs:
           password: ${{ secrets.FTP_PASSWORD }}
           protocol: ftp
           local-dir: ./
-          server-dir: /home/marilico/demo.compubyt.com/
+          server-dir: /home/marilico/demo2.compubyt.com/
           exclude: |
             **/.git*
             **/.git*/**
