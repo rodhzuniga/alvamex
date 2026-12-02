@@ -12,7 +12,8 @@ const colores = [
 const onColor = hex => {
   const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
     .map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
-  return .2126 * r + .7152 * g + .0722 * b > .35 ? '#0d1b2e' : '#ffffff';
+  // .2 es el punto donde blanco y tinta oscura tienen el mismo contraste: arriba de eso, la tinta lee mejor
+  return .2126 * r + .7152 * g + .0722 * b > .2 ? '#0d1b2e' : '#ffffff';
 };
 
 const sweep = $('.sweep'), roller = $('.roller'), fan = $('#fan');
@@ -24,7 +25,10 @@ function paint(hex, name) {
   root.style.setProperty('--wall', hex);
   [sweep, roller].forEach(el => { el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); });
   // el texto cambia cuando el rodillo ya pasó por la mitad
-  setTimeout(() => root.style.setProperty('--on-wall', onColor(hex)), 450);
+  setTimeout(() => {
+    root.style.setProperty('--on-wall', onColor(hex));
+    root.style.setProperty('--btn-fg', hex); // el botón invierte los colores de la pared
+  }, 450);
   fan.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.hex === hex));
   $('#chosen').textContent = name; $('#hex').textContent = hex; $('#custom').value = hex;
   simColor(hex);
@@ -76,12 +80,16 @@ const cv = $('#cv'), cx = cv.getContext('2d');
 const base = document.createElement('canvas'), bx = base.getContext('2d');
 const mask = document.createElement('canvas'), mx = mask.getContext('2d');
 const tint = document.createElement('canvas'), tx = tint.getContext('2d');
+const reg = document.createElement('canvas'), rx = reg.getContext('2d'); // zona recién seleccionada
+const wet = document.createElement('canvas'), wx = wet.getContext('2d'); // brillo de pintura húmeda
 const msg = $('#simMsg');
-let curColor = colores[0][1], hasPhoto = false, last = null;
+let curColor = colores[0][1], hasPhoto = false, last = null, anim = null;
 
 function sizeTo(img) {
-  const k = Math.min(1, 1200 / img.naturalWidth);
-  for (const c of [base, mask, tint, cv]) { c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k); }
+  anim = null;
+  // en teléfonos se reduce la resolución para que el rodillo se mantenga fluido
+  const k = Math.min(1, (innerWidth <= 820 ? 800 : 1200) / img.naturalWidth);
+  for (const c of [base, mask, tint, cv, reg, wet]) { c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k); }
   bx.drawImage(img, 0, 0, base.width, base.height);
   bd = bx.getImageData(0, 0, base.width, base.height).data; // píxeles para la selección por color
 }
@@ -141,12 +149,14 @@ function seleccionar(p) {
   sr /= n; sg /= n; sb /= n;
   const tol = +$('#tol').value, EDGE = 18; // EDGE: salto de luminosidad que se considera borde (muebles, molduras)
   const lum = i => bd[i] * .299 + bd[i + 1] * .587 + bd[i + 2] * .114;
-  const md = mx.getImageData(0, 0, w, h), m = md.data;
+  const md = rx.createImageData(w, h), m = md.data; // solo la zona nueva; el rodillo la suma a la máscara
+  let minX = w, maxX = 0, minY = h, maxY = 0;
   const vista = new Uint8Array(w * h), pila = [y0 * w + x0];
   vista[y0 * w + x0] = 1;
   while (pila.length) {
     const idx = pila.pop(), i = idx * 4, x = idx % w, y = (idx - x) / w;
-    m[i + 3] = 255;
+    m[i] = m[i + 1] = m[i + 2] = m[i + 3] = 255;
+    if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y;
     for (let d = 0; d < 4; d++) {
       const nx = x + (d === 0) - (d === 1), ny = y + (d === 2) - (d === 3);
       if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
@@ -159,13 +169,80 @@ function seleccionar(p) {
       pila.push(k);
     }
   }
-  mx.putImageData(md, 0, 0);
+  rx.putImageData(md, 0, 0);
+  barrer(minX, maxX + 1, minY, maxY + 1);
+}
+
+// Rodillo en vivo: la zona seleccionada se pinta de izquierda a derecha, con un brillo húmedo
+// junto al rodillo que se apaga al secar. Con movimiento reducido pinta al instante.
+const reducir = matchMedia('(prefers-reduced-motion:reduce)');
+function barrer(x0, x1, y0, y1) {
+  terminar(true);
+  if (reducir.matches || x1 - x0 < 6) { mx.drawImage(reg, 0, 0); render(); return; }
+  anim = { x0, x1, y0, y1, t0: performance.now(), dur: 500 + 800 * Math.min(1, (x1 - x0) / base.width), pintado: x0, fin: 0 };
+  requestAnimationFrame(tick);
+}
+function terminar(confirmar) {
+  if (!anim) return;
+  if (confirmar) mx.drawImage(reg, 0, 0);
+  anim = null; render();
+}
+function tick(ahora) {
+  const a = anim;
+  if (!a) return;
+  const t = Math.min(1, (ahora - a.t0) / a.dur);
+  const e = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; // easeInOutQuad: el rodillo arranca y frena
+  const borde = a.x0 + (a.x1 - a.x0) * e;
+  const sx = Math.floor(a.pintado), sw = Math.ceil(borde) - sx + 1, sh = a.y1 - a.y0;
+  if (sw > 0) mx.drawImage(reg, sx, a.y0, sw, sh, sx, a.y0, sw, sh); // suma solo la franja nueva
+  a.pintado = borde;
+  if (t >= 1 && !a.fin) a.fin = ahora;
+  const seca = a.fin ? Math.min(1, (ahora - a.fin) / 700) : 0;
+  componer(a, borde, t < 1, seca);
+  if (a.fin && seca >= 1) { anim = null; render(); return; }
+  requestAnimationFrame(tick);
+}
+// Recompone solo el rectángulo de la zona, no la foto entera: mantiene los cuadros por segundo.
+function componer(a, borde, rodando, seca) {
+  const pad = 24, x = Math.max(0, a.x0 - pad), y = Math.max(0, a.y0 - pad);
+  const w = Math.min(base.width, a.x1 + pad) - x, h = Math.min(base.height, a.y1 + pad) - y;
+  cx.globalCompositeOperation = 'source-over';
+  cx.drawImage(base, x, y, w, h, x, y, w, h);
+  tx.globalCompositeOperation = 'source-over';
+  tx.clearRect(x, y, w, h);
+  tx.fillStyle = lighter(curColor); tx.fillRect(x, y, w, h);
+  tx.globalCompositeOperation = 'destination-in';
+  tx.drawImage(mask, x, y, w, h, x, y, w, h);
+  cx.globalCompositeOperation = 'multiply';
+  cx.drawImage(tint, x, y, w, h, x, y, w, h);
+  // brillo húmedo: fuerte junto al rodillo, tenue detrás, y se apaga al secar
+  const resto = .35 * (1 - seca);
+  wx.globalCompositeOperation = 'source-over';
+  wx.clearRect(x, y, w, h);
+  const ancho = Math.max(1, Math.min(w, Math.ceil(borde) - x + 1));
+  wx.drawImage(reg, x, y, ancho, h, x, y, ancho, h);
+  const banda = Math.max(40, (a.x1 - a.x0) * .18), g = wx.createLinearGradient(borde - banda, 0, borde, 0);
+  g.addColorStop(0, `rgba(255,255,255,${resto})`);
+  g.addColorStop(1, `rgba(255,255,255,${rodando ? 1 : resto})`);
+  wx.globalCompositeOperation = 'destination-in';
+  wx.fillStyle = g; wx.fillRect(x, y, w, h);
+  cx.globalCompositeOperation = 'screen';
+  cx.globalAlpha = .5;
+  cx.drawImage(wet, x, y, w, h, x, y, w, h);
+  cx.globalAlpha = 1;
+  cx.globalCompositeOperation = 'source-over';
+  if (rodando) { // el rodillo: luz al centro y sombra a los lados
+    const rw = Math.max(10, cv.width * .014), r = cx.createLinearGradient(borde - rw / 2, 0, borde + rw / 2, 0);
+    r.addColorStop(0, 'rgba(0,0,0,.3)'); r.addColorStop(.5, 'rgba(255,255,255,.6)'); r.addColorStop(1, 'rgba(0,0,0,.3)');
+    cx.fillStyle = r; cx.fillRect(borde - rw / 2, a.y0 - 6, rw, a.y1 - a.y0 + 12);
+  }
 }
 
 cv.onpointerdown = e => {
   if (!hasPhoto) return;
   const p = pos(e);
   if (modo === 'wall') { start = p; return; }
+  terminar(true);
   try { cv.setPointerCapture(e.pointerId); } catch {}
   last = p; dab(p); render();
 };
@@ -173,7 +250,7 @@ cv.onpointermove = e => { if (modo !== 'brush' || !last) return; const p = pos(e
 cv.onpointerup = e => {
   if (modo === 'wall' && start) {
     const p = pos(e), umbral = 8 * cv.width / cv.getBoundingClientRect().width;
-    if (Math.hypot(p[0] - start[0], p[1] - start[1]) < umbral) { seleccionar(p); render(); }
+    if (Math.hypot(p[0] - start[0], p[1] - start[1]) < umbral) seleccionar(p);
   }
   start = null; last = null;
 };
@@ -188,8 +265,8 @@ $('#swatches').innerHTML = colores.map(([n, h]) =>
 $('#swatches').onclick = e => { const b = e.target.closest('button'); if (b) paint(b.dataset.hex, b.dataset.name); };
 document.querySelectorAll('[data-room]').forEach(b => b.onclick = () => loadRoom(b.dataset.room, b));
 $('#upfile').onchange = e => { const f = e.target.files[0]; if (f) { loadRoom(URL.createObjectURL(f), null); } };
-$('#clear').onclick = () => { mx.clearRect(0, 0, mask.width, mask.height); render(); };
-$('#fill').onclick = () => { mx.fillStyle = '#fff'; mx.fillRect(0, 0, mask.width, mask.height); render(); };
+$('#clear').onclick = () => { anim = null; mx.clearRect(0, 0, mask.width, mask.height); render(); };
+$('#fill').onclick = () => { anim = null; mx.fillStyle = '#fff'; mx.fillRect(0, 0, mask.width, mask.height); render(); };
 
 // Primera pintada: el rodillo cubre la portada al cargar
 loadRoom('img/room_sala.jpg', document.querySelector('[data-room="img/room_sala.jpg"]'));
@@ -203,6 +280,13 @@ const po = new IntersectionObserver(es => es.forEach(e => {
   po.unobserve(e.target);
 }), { threshold: .25 });
 document.querySelectorAll('.posters').forEach(el => po.observe(el));
+
+// Regla de garantía de Alvacril Gold: las 12 barras se pintan una vez, al entrar en pantalla
+const ro = new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting) return;
+  e.target.classList.add('in'); ro.unobserve(e.target);
+}), { threshold: .6 });
+document.querySelectorAll('.gold-ruler').forEach(el => ro.observe(el));
 
 // Buscador de paletas: sensación + color de muebles -> tres tonos (principal, secundario, acento)
 // Son sugerencias de diseño, no colores de catálogo.
