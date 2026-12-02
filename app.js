@@ -73,3 +73,12 @@ $('#y').textContent = new Date().getFullYear();
 
 // Primera pintada: el rodillo cubre la portada al cargar
 paint(colores[0][1], colores[0][0]);
+
+// Carteles: se despliegan al entrar en pantalla, una sola vez
+// Se observa el contenedor: un elemento con clip-path oculto no cuenta como visible
+const po = new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting) return;
+  e.target.querySelectorAll('.poster').forEach(p => p.classList.add('in'));
+  po.unobserve(e.target);
+}), { threshold: .25 });
+document.querySelectorAll('.posters').forEach(el => po.observe(el));
