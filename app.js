@@ -314,3 +314,36 @@ function calcular() {
 document.querySelector('#calc').addEventListener('input', calcular);
 document.querySelector('#calc').addEventListener('change', calcular);
 calcular();
+
+// Galería: inclinación suave con el cursor y visor ampliado con navegación por teclado
+const figs = [...document.querySelectorAll('.strip figure')];
+const lb = $('#lightbox');
+let actual_ = 0;
+function mostrar(i) {
+  actual_ = (i + figs.length) % figs.length;
+  const img = figs[actual_].querySelector('img'), grande = $('#lbImg');
+  grande.classList.remove('in'); void grande.offsetWidth; // reinicia la animación en cada foto
+  grande.src = img.src; grande.alt = img.alt; grande.classList.add('in');
+  $('#lbCap').textContent = figs[actual_].querySelector('figcaption').textContent;
+  $('#lbCount').textContent = `${actual_ + 1} / ${figs.length}`;
+}
+figs.forEach((f, i) => {
+  f.tabIndex = 0;
+  f.setAttribute('role', 'button');
+  f.addEventListener('click', () => { mostrar(i); lb.showModal(); });
+  f.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); mostrar(i); lb.showModal(); } });
+  f.addEventListener('pointermove', e => {
+    const r = f.getBoundingClientRect();
+    f.style.setProperty('--rx', ((e.clientY - r.top) / r.height - .5) * -6 + 'deg');
+    f.style.setProperty('--ry', ((e.clientX - r.left) / r.width - .5) * 8 + 'deg');
+  });
+  f.addEventListener('pointerleave', () => { f.style.setProperty('--rx', '0deg'); f.style.setProperty('--ry', '0deg'); });
+});
+$('#lbPrev').onclick = () => mostrar(actual_ - 1);
+$('#lbNext').onclick = () => mostrar(actual_ + 1);
+$('#lbClose').onclick = () => lb.close();
+lb.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight') mostrar(actual_ + 1);
+  if (e.key === 'ArrowLeft') mostrar(actual_ - 1);
+});
+lb.addEventListener('click', e => { if (e.target === lb) lb.close(); });
