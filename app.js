@@ -27,12 +27,12 @@ function paint(hex, name) {
   setTimeout(() => root.style.setProperty('--on-wall', onColor(hex)), 450);
   fan.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.hex === hex));
   $('#chosen').textContent = name; $('#hex').textContent = hex; $('#custom').value = hex;
+  simColor(hex);
 }
 fan.innerHTML = colores.map(([n, h], i) =>
   `<button class="chip" type="button" aria-pressed="false" data-hex="${h}" data-name="${n}" style="--c:${h};--k:${onColor(h)};--n:${i}">${n}</button>`).join('');
 fan.onclick = e => { const b = e.target.closest('.chip'); if (b) paint(b.dataset.hex, b.dataset.name); };
 $('#custom').oninput = e => paint(e.target.value, 'Tono propio');
-$('#top').onclick = () => $('#inicio').scrollIntoView({ behavior: 'smooth' });
 
 // Productos
 const productos = [
@@ -71,7 +71,77 @@ $('#theme').onclick = () => {
 };
 $('#y').textContent = new Date().getFullYear();
 
+// Simulador de espacios. La pintura se aplica con "multiply": la sombra y la textura de la foto se conservan.
+const cv = $('#cv'), cx = cv.getContext('2d');
+const base = document.createElement('canvas'), bx = base.getContext('2d');
+const mask = document.createElement('canvas'), mx = mask.getContext('2d');
+const tint = document.createElement('canvas'), tx = tint.getContext('2d');
+const msg = $('#simMsg');
+let curColor = colores[0][1], hasPhoto = false, last = null;
+
+function sizeTo(img) {
+  const k = Math.min(1, 1200 / img.naturalWidth);
+  for (const c of [base, mask, tint, cv]) { c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k); }
+  bx.drawImage(img, 0, 0, base.width, base.height);
+}
+// multiply oscurece; mezclar 25% con blanco deja el tono más cercano a la muestra
+const lighter = hex => {
+  const n = parseInt(hex.slice(1), 16), m = v => Math.round(v + (255 - v) * .25);
+  return `rgb(${m(n >> 16)},${m((n >> 8) & 255)},${m(n & 255)})`;
+};
+function render() {
+  cx.globalCompositeOperation = 'source-over';
+  cx.drawImage(base, 0, 0);
+  if (!hasPhoto) return;
+  tx.globalCompositeOperation = 'source-over';
+  tx.clearRect(0, 0, tint.width, tint.height);
+  tx.fillStyle = lighter(curColor); tx.fillRect(0, 0, tint.width, tint.height);
+  tx.globalCompositeOperation = 'destination-in';
+  tx.drawImage(mask, 0, 0);
+  cx.globalCompositeOperation = 'multiply';
+  cx.drawImage(tint, 0, 0);
+  cx.globalCompositeOperation = 'source-over';
+}
+function simColor(hex) {
+  curColor = hex;
+  $('#swatches').querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', b.dataset.hex === hex));
+  render();
+}
+function loadRoom(src, btn) {
+  const img = new Image();
+  img.onload = () => {
+    sizeTo(img); mx.clearRect(0, 0, mask.width, mask.height);
+    hasPhoto = true; msg.textContent = ''; render();
+    document.querySelectorAll('[data-room]').forEach(b => b.setAttribute('aria-pressed', b === btn));
+  };
+  img.onerror = () => { msg.textContent = 'No pude abrir esa imagen. Prueba con JPG o PNG.'; };
+  img.src = src;
+}
+const brushW = () => +$('#brush').value * cv.width / cv.getBoundingClientRect().width;
+const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; };
+function dab(p) { mx.fillStyle = '#fff'; mx.beginPath(); mx.arc(p[0], p[1], brushW() / 2, 0, Math.PI * 2); mx.fill(); }
+function stroke(a, b) {
+  mx.strokeStyle = '#fff'; mx.lineCap = 'round'; mx.lineJoin = 'round'; mx.lineWidth = brushW();
+  mx.beginPath(); mx.moveTo(a[0], a[1]); mx.lineTo(b[0], b[1]); mx.stroke();
+}
+cv.onpointerdown = e => {
+  if (!hasPhoto) return;
+  try { cv.setPointerCapture(e.pointerId); } catch {}
+  last = pos(e); dab(last); render();
+};
+cv.onpointermove = e => { if (!last) return; const p = pos(e); stroke(last, p); last = p; render(); };
+cv.onpointerup = cv.onpointercancel = () => { last = null; };
+
+$('#swatches').innerHTML = colores.map(([n, h]) =>
+  `<button type="button" role="radio" aria-checked="false" aria-label="${n}" data-hex="${h}" data-name="${n}" style="--c:${h}"></button>`).join('');
+$('#swatches').onclick = e => { const b = e.target.closest('button'); if (b) paint(b.dataset.hex, b.dataset.name); };
+document.querySelectorAll('[data-room]').forEach(b => b.onclick = () => loadRoom(b.dataset.room, b));
+$('#upfile').onchange = e => { const f = e.target.files[0]; if (f) { loadRoom(URL.createObjectURL(f), null); } };
+$('#clear').onclick = () => { mx.clearRect(0, 0, mask.width, mask.height); render(); };
+$('#fill').onclick = () => { mx.fillStyle = '#fff'; mx.fillRect(0, 0, mask.width, mask.height); render(); };
+
 // Primera pintada: el rodillo cubre la portada al cargar
+loadRoom('img/room_sala.jpg', document.querySelector('[data-room="img/room_sala.jpg"]'));
 paint(colores[0][1], colores[0][0]);
 
 // Carteles: se despliegan al entrar en pantalla, una sola vez

@@ -79,27 +79,38 @@
   </div>
 </section>
 
-<section id="prueba" class="sec try">
-  <div>
-    <h2>Pruébalo en tu pared</h2>
-    <p>La casa usa el color que elegiste en la portada. Cámbialo aquí o escoge cualquier otro tono.</p>
-    <p class="chosen">Ahora: <b id="chosen">Azul Alvamex</b> <code id="hex">#0b5cab</code></p>
-    <div class="row">
-      <button class="btn-line dark" type="button" id="top">Elegir de la paleta</button>
-      <label class="own">Otro tono <input type="color" id="custom" value="#0b5cab"></label>
-    </div>
-    <p class="note">Los colores en pantalla son de referencia. Revisa el catálogo en tienda antes de decidir.</p>
+<section id="prueba" class="sec sim">
+  <div class="sim-head">
+    <h2>Pinta tu espacio</h2>
+    <p>Elige una habitación o sube una foto tuya. Pasa el pincel sobre las paredes y prueba los tonos. Son de referencia: confirma el color en tienda.</p>
   </div>
-  <svg class="house" viewBox="0 0 400 300" role="img" aria-label="Casa de muestra pintada con el color elegido">
-    <rect width="400" height="300" fill="var(--sky)"/>
-    <circle cx="340" cy="52" r="24" fill="#ffd54a"/>
-    <rect y="252" width="400" height="48" fill="#5aa05a"/>
-    <polygon points="60,132 200,42 340,132" fill="#7a3b2e"/>
-    <rect id="wall" x="80" y="132" width="240" height="122"/>
-    <rect x="172" y="182" width="56" height="72" fill="#5b3a29"/>
-    <rect x="100" y="160" width="50" height="44" fill="#cfe8ff" stroke="#fff" stroke-width="4"/>
-    <rect x="250" y="160" width="50" height="44" fill="#cfe8ff" stroke="#fff" stroke-width="4"/>
-  </svg>
+
+  <div class="sim-rooms" role="group" aria-label="Habitaciones modelo">
+    <button type="button" data-room="img/room_sala.jpg">Sala</button>
+    <button type="button" data-room="img/room_cocina.jpg">Cocina</button>
+    <button type="button" data-room="img/room_recamara.jpg">Recámara</button>
+    <button type="button" data-room="img/room_exterior.jpg">Exterior</button>
+    <label class="upload">Subir mi foto<input type="file" id="upfile" accept="image/*"></label>
+  </div>
+
+  <div class="sim-body">
+    <div class="stage">
+      <canvas id="cv" aria-label="Foto para pintar: arrastra sobre las paredes"></canvas>
+      <p class="note" id="simMsg" aria-live="polite"></p>
+    </div>
+
+    <div class="sim-tools">
+      <div class="swatches" id="swatches" role="radiogroup" aria-label="Colores"></div>
+      <p class="chosen">Color: <b id="chosen">Azul Alvamex</b> <code id="hex">#0b5cab</code></p>
+      <label class="slider">Tamaño del pincel <input type="range" id="brush" min="8" max="120" value="40"></label>
+      <div class="row">
+        <button class="btn-line dark" type="button" id="clear">Borrar pintura</button>
+        <button class="btn-line dark" type="button" id="fill">Pintar toda la foto</button>
+      </div>
+      <label class="own">Otro tono <input type="color" id="custom" value="#0b5cab"></label>
+      <p class="note">Funciona mejor en paredes claras. El color se mezcla con la luz de la foto.</p>
+    </div>
+  </div>
 </section>
 
 <section id="galeria" class="sec bleed">

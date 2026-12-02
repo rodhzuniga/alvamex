@@ -94,16 +94,33 @@ p{max-width:62ch}
 .gold dt{opacity:.8}.gold dd{font-weight:700;text-align:right}
 @media(max-width:760px){.gold-in{grid-template-columns:1fr}}
 
-/* visualizador */
-.try{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(2rem,6vw,5rem);align-items:center}
-.try h2{margin-bottom:1.2rem}
-.chosen{margin:1.2rem 0}.chosen code{background:var(--surface);padding:.1rem .5rem;border-radius:3px;border:1px solid var(--line)}
-.row{display:flex;flex-wrap:wrap;gap:1rem;align-items:center;margin:1.2rem 0}
+/* simulador de espacios */
+.sim-head h2{margin-bottom:1rem}
+.sim-head p{color:var(--muted);margin-bottom:1.5rem}
+.sim-rooms{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin-bottom:1.5rem}
+.sim-rooms button,.upload{padding:.6rem 1.1rem;border-radius:99px;border:2px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-weight:700;cursor:pointer;transition:background .2s,color .2s,border-color .2s}
+.sim-rooms button:hover{border-color:var(--ink)}
+.sim-rooms button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.upload{border-style:dashed;position:relative;overflow:hidden}
+.upload input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.upload:focus-within,.sim-rooms button:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+.sim-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);gap:clamp(1.5rem,4vw,3rem);align-items:start}
+.stage canvas{display:block;width:auto;max-width:100%;max-height:72vh;margin:0 auto;height:auto;border-radius:4px;box-shadow:0 18px 50px #0003;cursor:crosshair;touch-action:none;background:var(--surface)}
+.stage .note{min-height:1.4em;margin-top:.6rem}
+.sim-tools{display:flex;flex-direction:column;gap:1rem}
+.sim-tools .swatches{display:grid;grid-template-columns:repeat(5,1fr);gap:.5rem}
+.sim-tools .swatches button{aspect-ratio:1;border-radius:50%;border:3px solid var(--surface);box-shadow:0 0 0 1px var(--line);background:var(--c);cursor:pointer;transition:transform .15s}
+.sim-tools .swatches button:hover{transform:scale(1.12)}
+.sim-tools .swatches button[aria-checked=true]{box-shadow:0 0 0 3px var(--ink)}
+.sim-tools .swatches button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.chosen code{background:var(--surface);padding:.1rem .5rem;border-radius:3px;border:1px solid var(--line)}
+.slider{display:flex;flex-direction:column;gap:.4rem;font-weight:600}
+.slider input{accent-color:var(--blue)}
+.row{display:flex;flex-wrap:wrap;gap:.6rem}
+.row .btn-line{font-size:.9rem;padding:.6rem 1rem}
 .own{display:flex;align-items:center;gap:.6rem;font-weight:600}
 .own input{width:48px;height:40px;border:1px solid var(--line);background:none;padding:2px;cursor:pointer}
-.house{width:100%;border-radius:4px;box-shadow:0 18px 50px #0003}
-#wall{fill:var(--wall);transition:fill .5s .35s}
-@media(max-width:760px){.try{grid-template-columns:1fr}}
+@media(max-width:820px){.sim-body{grid-template-columns:1fr}.sim-tools .swatches{grid-template-columns:repeat(10,1fr)}}
 
 /* galería horizontal */
 .bleed{padding-inline:0}
