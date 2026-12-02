@@ -347,3 +347,64 @@ lb.addEventListener('keydown', e => {
   if (e.key === 'ArrowLeft') mostrar(actual_ - 1);
 });
 lb.addEventListener('click', e => { if (e.target === lb) lb.close(); });
+
+// Solucionador de problemas. Productos solo de los materiales del cliente; el resto es orientativo.
+const problemas = {
+  salitre: {
+    titulo: 'Salitre',
+    causa: 'Son sales que el agua trae desde el suelo o desde el interior del muro y que aparecen como polvo blanco o eflorescencia. Si no se quita la humedad, vuelve a salir.',
+    previo: [
+      'Cepilla la zona con cepillo de cerdas duras para quitar el polvo y la sal suelta.',
+      'Lava con agua limpia y deja secar el muro al menos 48 horas.',
+      'Revisa la causa: filtración desde el piso, bajante rota o jardín que moja la base.',
+    ],
+    pintura: 'Aplica Alvimex Sellador Vinílico, una mano, y después dos manos de Alvacril Gold.',
+  },
+  humedad: {
+    titulo: 'Humedad',
+    causa: 'Manchas oscuras, olor a encierro o pintura que se hincha. Casi siempre viene de una filtración, una gotera o agua que entra por la base.',
+    previo: [
+      'Localiza y repara la fuente: techo, bajante, junta de ventana o muro en contacto con la tierra.',
+      'Espera a que el muro seque por completo. Prueba: si al pegar plástico 24 horas aparece agua por debajo, aún está húmedo.',
+      'Retira la pintura floja y las manchas con cepillo; lava y deja secar.',
+    ],
+    pintura: 'Aplica un impermeabilizante de la línea Alvamex en la zona (confirma el producto con tu asesor). Después, dos manos de Alvacril Gold.',
+  },
+  descarapelado: {
+    titulo: 'Pintura descarapelada',
+    causa: 'La pintura ya no se pega al muro: se levanta en láminas o en escamas. Pasa por pintar sobre polvo, grasa, yeso nuevo o capas viejas que no estaban firmes.',
+    previo: [
+      'Raspa con espátula toda la pintura suelta hasta llegar a una superficie firme.',
+      'Lija los bordes para que no quede escalón y quita el polvo.',
+      'Resana con yeso o resanador, deja secar y lija de nuevo.',
+    ],
+    pintura: 'Aplica Alvimex Sellador Vinílico como primera capa y después dos manos de Alvacril Gold.',
+  },
+  hongos: {
+    titulo: 'Hongos',
+    causa: 'Manchas negras, verdes o grises que crecen con humedad y poca ventilación. Pintar encima sin limpiar hace que vuelvan a salir.',
+    previo: [
+      'Usa guantes, gafas y ventila el cuarto. Mezcla una parte de cloro con diez de agua.',
+      'Aplica sobre la mancha, deja actuar 15 minutos, frota con cepillo y enjuaga con agua limpia.',
+      'Deja secar 48 horas y atiende la humedad que lo provocó. Nunca mezcles cloro con otros productos de limpieza.',
+    ],
+    pintura: 'Dos manos de Alvacril Gold, que incluye tecnología antihongos según su etiqueta.',
+  },
+};
+const panel = $('#diagnostico');
+document.querySelectorAll('.prob').forEach(b => b.onclick = () => {
+  const p = problemas[b.dataset.prob];
+  document.querySelectorAll('.prob').forEach(x => x.setAttribute('aria-pressed', x === b));
+  const texto = `Hola, tengo problema de ${p.titulo.toLowerCase()} en mi pared. ¿Me asesoran sobre la pintura?`;
+  panel.className = 'diagnostico';
+  void panel.offsetWidth; // reinicia la animación
+  panel.className = 'diagnostico cambio';
+  panel.innerHTML = `
+    <h3>${p.titulo}</h3>
+    <p class="causa">${p.causa}</p>
+    <h4>Antes de pintar</h4>
+    <ol>${p.previo.map(s => `<li>${s}</li>`).join('')}</ol>
+    <h4>Pintura recomendada</h4>
+    <p>${p.pintura}</p>
+    <a class="btn" target="_blank" rel="noopener" href="https://wa.me/522731202510?text=${encodeURIComponent(texto)}">Consultar con un asesor</a>`;
+});

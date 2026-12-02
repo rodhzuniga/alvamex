@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="style.css?v=12">
 </head>
 <body>
 
@@ -189,6 +189,37 @@
   <p class="note">Cálculo orientativo con rendimientos típicos de la industria. Confirma con la ficha técnica del producto y con nuestros asesores antes de comprar.</p>
 </section>
 
+<section id="problemas" class="sec problemas">
+  <div class="prob-head">
+    <h2>¿Qué le pasa a tu pared?</h2>
+    <p>Elige lo que ves en tu muro. Te decimos qué preparar antes de pintar y qué pintura usar.</p>
+  </div>
+
+  <div class="prob-grid" role="group" aria-label="Problemas comunes de pared">
+    <button class="prob" type="button" data-prob="salitre" aria-pressed="false">
+      <img src="img/problema_salitre.jpg" alt="Muro de concreto con manchas blancas y amarillas de salitre" loading="lazy">
+      <span>Salitre</span>
+    </button>
+    <button class="prob" type="button" data-prob="humedad" aria-pressed="false">
+      <img src="img/problema_humedad.jpg" alt="Muro con goteo de agua y manchas de humedad" loading="lazy">
+      <span>Humedad</span>
+    </button>
+    <button class="prob" type="button" data-prob="descarapelado" aria-pressed="false">
+      <img src="img/problema_descarapelado.jpg" alt="Pintura descarapelada en un muro" loading="lazy">
+      <span>Pintura descarapelada</span>
+    </button>
+    <button class="prob" type="button" data-prob="hongos" aria-pressed="false">
+      <img src="img/problema_hongos.jpg" alt="Muro con manchas tipo moho" loading="lazy">
+      <span>Hongos</span>
+    </button>
+  </div>
+
+  <article class="diagnostico" id="diagnostico" aria-live="polite">
+    <p class="note">Selecciona una foto para ver el diagnóstico.</p>
+  </article>
+  <p class="note">Los consejos son orientativos. Si el problema es grande o la humedad viene de la estructura, consulta a un especialista.</p>
+</section>
+
 <section id="galeria" class="sec bleed">
   <h2 class="pad">De la tienda a tu casa</h2>
   <div class="strip" tabindex="0" aria-label="Galería, desplaza horizontalmente">
@@ -266,6 +297,6 @@
 <a class="wa"href="https://wa.me/522731202510" target="_blank" rel="noopener" aria-label="Abrir WhatsApp">
   <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.5 15.2L2 22l4.9-1.5A10 10 0 1 0 12 2Zm5.2 14c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.2-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.4.6c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.4.1.6-.1l.8-1c.2-.3.4-.2.6-.1l2 1c.3.1.5.2.5.3.1.2.1.8-.1 1.4Z"/></svg>
 </a>
-<script src="app.js?v=11"></script>
+<script src="app.js?v=12"></script>
 </body>
 </html>

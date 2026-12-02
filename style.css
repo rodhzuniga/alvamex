@@ -94,6 +94,28 @@ p{max-width:62ch}
 .gold dt{opacity:.8}.gold dd{font-weight:700;text-align:right}
 @media(max-width:760px){.gold-in{grid-template-columns:1fr}}
 
+/* solucionador de problemas */
+.prob-head h2{margin-bottom:1rem}
+.prob-head p{color:var(--muted);margin-bottom:2rem}
+.prob-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem}
+.prob{position:relative;border:0;padding:0;border-radius:6px;overflow:hidden;cursor:pointer;background:var(--ink);color:var(--paper);text-align:left;aspect-ratio:4/5;font:inherit}
+.prob img{width:100%;height:100%;object-fit:cover;transition:transform .6s cubic-bezier(.2,.7,.2,1),opacity .3s}
+.prob span{position:absolute;left:0;right:0;bottom:0;padding:2.5rem 1rem .9rem;background:linear-gradient(transparent,#050a14f2);color:#fff;font-weight:800;font-stretch:80%;font-size:1.2rem;text-shadow:0 1px 6px #0008}
+.prob:hover img{transform:scale(1.05)}
+.prob[aria-pressed=true]{outline:3px solid var(--sun);outline-offset:3px}
+.prob:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+.prob[aria-pressed=true] img{opacity:.85}
+.diagnostico{margin-top:1.5rem;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:clamp(1.2rem,3vw,2rem);min-height:4rem}
+.diagnostico h3{font-size:2rem;font-stretch:70%;margin-bottom:.6rem}
+.diagnostico h4{font-size:1.1rem;margin:1.2rem 0 .4rem}
+.diagnostico ol{padding-left:1.2rem}
+.diagnostico ol li{margin-bottom:.35rem}
+.diagnostico .causa{color:var(--muted);max-width:70ch}
+.diagnostico .btn{margin-top:1.2rem}
+.diagnostico.cambio{animation:aparecer .45s cubic-bezier(.2,.7,.2,1)}
+@keyframes aparecer{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.diagnostico.cambio{animation:none}.prob img{transition:none}}
+
 /* calculadora de rendimiento */
 .calc-head h2{margin-bottom:1rem}
 .calc-head p{color:var(--muted);margin-bottom:2rem}
