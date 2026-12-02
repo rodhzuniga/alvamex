@@ -94,6 +94,31 @@ p{max-width:62ch}
 .gold dt{opacity:.8}.gold dd{font-weight:700;text-align:right}
 @media(max-width:760px){.gold-in{grid-template-columns:1fr}}
 
+/* buscador de paletas */
+.finder-head h2{margin-bottom:1rem}
+.finder-head p{color:var(--muted);margin-bottom:2rem}
+.finder-form{display:grid;gap:1.8rem;margin-bottom:2rem}
+.finder-form fieldset{border:0;padding:0;display:flex;flex-wrap:wrap;gap:.6rem;min-width:0}
+.finder-form legend{font-weight:800;font-stretch:80%;font-size:1.15rem;margin-bottom:.8rem;width:100%}
+.finder-form legend small{font-weight:400;color:var(--muted);font-stretch:100%}
+.pick{position:relative;cursor:pointer}
+.pick input{position:absolute;opacity:0;pointer-events:none}
+.pick span{display:inline-block;padding:.55rem 1.1rem;border-radius:99px;border:2px solid var(--line);background:var(--surface);font-weight:600;transition:background .2s,color .2s,border-color .2s}
+.pick:hover span{border-color:var(--ink)}
+.pick input:checked+span{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.pick input:focus-visible+span{outline:3px solid var(--sun);outline-offset:3px}
+.palettes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1.2rem}
+.pal{background:var(--surface);border-radius:6px;overflow:hidden;border:1px solid var(--line);display:flex;flex-direction:column}
+.pal-head{padding:1.2rem 1.2rem .4rem}
+.pal-head h3{font-size:1.7rem;font-stretch:70%;margin-bottom:.4rem}
+.pal-head p{color:var(--muted);font-size:.95rem}
+.pal-bars{display:flex;flex-direction:column;margin-top:1rem;flex:1}
+.pal-bar{background:var(--c);color:var(--k);padding:.9rem 1.2rem;display:flex;justify-content:space-between;align-items:baseline;gap:1rem;font-weight:700}
+.pal-bar:nth-child(1){min-height:150px}.pal-bar:nth-child(2){min-height:100px}.pal-bar:nth-child(3){min-height:70px}
+.pal-bar small{font-weight:600;opacity:.9}
+.pal-bar code{font-size:.9rem;background:#0000001a;padding:.1rem .45rem;border-radius:3px;color:inherit}
+.pal .btn-line{margin:1rem 1.2rem 1.2rem;align-self:flex-start}
+
 /* simulador de espacios */
 .sim-head h2{margin-bottom:1rem}
 .sim-head p{color:var(--muted);margin-bottom:1.5rem}

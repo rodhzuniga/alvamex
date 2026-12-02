@@ -152,3 +152,52 @@ const po = new IntersectionObserver(es => es.forEach(e => {
   po.unobserve(e.target);
 }), { threshold: .25 });
 document.querySelectorAll('.posters').forEach(el => po.observe(el));
+
+// Buscador de paletas: sensación + color de muebles -> tres tonos (principal, secundario, acento)
+// Son sugerencias de diseño, no colores de catálogo.
+const sensaciones = {
+  calma: 'Tonos suaves que bajan el ritmo. Ideales para recámaras y salas de descanso.',
+  amplitud: 'Colores claros que hacen que un cuarto se vea más grande y luminoso.',
+  energia: 'Colores vivos para salas de convivencia, comedores y áreas de juego.',
+};
+const paletas = [
+  { mood: 'calma', nombre: 'Bruma marina', tonos: ['#c9d6df', '#6f8fa6', '#e9d8a6'], muebles: ['madera', 'gris', 'blanco', 'beige', 'azul marino'] },
+  { mood: 'calma', nombre: 'Verde salvia', tonos: ['#dfe6d6', '#9db39a', '#5b7055'], muebles: ['madera', 'blanco', 'beige', 'gris'] },
+  { mood: 'calma', nombre: 'Arena suave', tonos: ['#f2ebdd', '#d9c7a8', '#8a6e4b'], muebles: ['madera', 'beige', 'blanco'] },
+  { mood: 'amplitud', nombre: 'Blanco luminoso', tonos: ['#f5f7fa', '#dfe7ee', '#5f8fb8'], muebles: ['gris', 'blanco', 'negro', 'madera', 'azul marino'] },
+  { mood: 'amplitud', nombre: 'Cielo abierto', tonos: ['#eaf4fb', '#bfe3ff', '#0b5cab'], muebles: ['blanco', 'gris', 'madera', 'azul marino'] },
+  { mood: 'amplitud', nombre: 'Perla cálida', tonos: ['#f6efe6', '#e8d9c4', '#c97b4a'], muebles: ['beige', 'madera', 'blanco'] },
+  { mood: 'energia', nombre: 'Sol y cobalto', tonos: ['#0b5cab', '#f6b800', '#e63946'], muebles: ['blanco', 'gris', 'negro'] },
+  { mood: 'energia', nombre: 'Fiesta mexicana', tonos: ['#a3198f', '#f6b800', '#2a9d8f'], muebles: ['blanco', 'negro', 'gris'] },
+  { mood: 'energia', nombre: 'Cempasúchil', tonos: ['#e8710a', '#f6b800', '#0d1b2e'], muebles: ['madera', 'negro', 'blanco'] },
+];
+const roles = ['Principal', 'Secundario', 'Acento'];
+
+function sugerir() {
+  const mood = document.querySelector('input[name=mood]:checked').value;
+  const mueble = document.querySelector('input[name=mueble]:checked').value;
+  let lista = paletas.filter(p => p.mood === mood);
+  let nota = '';
+  if (mueble) {
+    const con = lista.filter(p => p.muebles.includes(mueble));
+    if (con.length) lista = con;
+    else nota = `Ninguna de estas paletas combina exactamente con muebles ${mueble}. Te mostramos las mejores opciones para esta sensación.`;
+  }
+  $('#finderNote').textContent = nota;
+  $('#palettes').innerHTML = lista.map(p => `
+    <article class="pal">
+      <div class="pal-head"><h3>${p.nombre}</h3><p>${sensaciones[p.mood]}</p></div>
+      <div class="pal-bars">${p.tonos.map((h, i) => `
+        <div class="pal-bar" style="--c:${h};--k:${onColor(h)}"><span>${roles[i]}</span><code>${h}</code></div>`).join('')}
+      </div>
+      <button class="btn-line dark" type="button" data-hex="${p.tonos[0]}" data-name="${p.nombre}">Probar en el simulador</button>
+    </article>`).join('');
+}
+$('#finder').onchange = sugerir;
+$('#palettes').onclick = e => {
+  const b = e.target.closest('button[data-hex]');
+  if (!b) return;
+  paint(b.dataset.hex, b.dataset.name);
+  $('#cv').scrollIntoView({ behavior: 'smooth', block: 'center' });
+};
+sugerir();

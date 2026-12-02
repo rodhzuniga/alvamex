@@ -113,6 +113,35 @@
   </div>
 </section>
 
+<section id="sugerencias" class="sec finder">
+  <div class="finder-head">
+    <h2>Encuentra tu paleta</h2>
+    <p>Dinos qué sensación quieres en tu espacio y, si ya tienes muebles, de qué color son. Te sugerimos tres tonos para combinar.</p>
+  </div>
+
+  <form class="finder-form" id="finder">
+    <fieldset>
+      <legend>¿Qué sensación buscas?</legend>
+      <label class="pick"><input type="radio" name="mood" value="calma" checked><span>Calma</span></label>
+      <label class="pick"><input type="radio" name="mood" value="amplitud"><span>Amplitud</span></label>
+      <label class="pick"><input type="radio" name="mood" value="energia"><span>Energía</span></label>
+    </fieldset>
+    <fieldset>
+      <legend>¿De qué color son tus muebles? <small>(opcional)</small></legend>
+      <label class="pick"><input type="radio" name="mueble" value="" checked><span>No lo sé</span></label>
+      <label class="pick"><input type="radio" name="mueble" value="madera"><span>Madera</span></label>
+      <label class="pick"><input type="radio" name="mueble" value="gris"><span>Gris</span></label>
+      <label class="pick"><input type="radio" name="mueble" value="negro"><span>Negro</span></label>
+      <label class="pick"><input type="radio" name="mueble" value="blanco"><span>Blanco</span></label>
+      <label class="pick"><input type="radio" name="mueble" value="beige"><span>Beige</span></label>
+      <label class="pick"><input type="radio" name="mueble" value="azul marino"><span>Azul marino</span></label>
+    </fieldset>
+  </form>
+
+  <p class="note" id="finderNote" aria-live="polite"></p>
+  <div class="palettes" id="palettes"></div>
+</section>
+
 <section id="galeria" class="sec bleed">
   <h2 class="pad">De la tienda a tu casa</h2>
   <div class="strip" tabindex="0" aria-label="Galería, desplaza horizontalmente">
