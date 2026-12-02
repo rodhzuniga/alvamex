@@ -252,3 +252,65 @@ $('#palettes').onclick = e => {
   $('#cv').scrollIntoView({ behavior: 'smooth', block: 'center' });
 };
 sugerir();
+
+// Calculadora de rendimiento.
+// rend = m² que cubre un litro en UNA mano (valores típicos, orientativos; reemplazar con la ficha técnica).
+const SUPERFICIES = {
+  lisa:    { rend: 11, manos: 2, sellador: false, nota: 'Muro terminado y liso. Con dos manos basta para buena cobertura.' },
+  rugosa:  { rend: 7,  manos: 2, sellador: false, nota: 'La textura absorbe más pintura. Aplica la segunda mano cuando la primera ya esté seca.' },
+  yeso:    { rend: 9,  manos: 2, sellador: true,  nota: 'El yeso nuevo absorbe mucho. Aplica primero sellador para evitar manchas y ahorrar pintura.' },
+  tabique: { rend: 7,  manos: 2, sellador: true,  nota: 'Tabique o block sin acabado: sellador primero y después dos manos de pintura.' },
+};
+const REND_SELLADOR = 8;   // m² por litro, una mano
+const DESPERDICIO = 1.10; // 10% extra por goteo, charolas y retoques
+const CUBETA = 19, GARRAFA = 4;
+
+function calcular() {
+  const medida = document.querySelector('input[name=medida]:checked').value;
+  document.querySelectorAll('[data-medida]').forEach(el => { el.hidden = el.dataset.medida !== medida; });
+  const sup = document.querySelector('input[name=superficie]:checked').value;
+  const s = SUPERFICIES[sup];
+  $('#superficieNota').textContent = s.nota;
+
+  const num = id => parseFloat($(id).value);
+  const descuento = Math.max(0, num('#descuento') || 0);
+  const bruto = medida === 'm2' ? num('#m2') : num('#ancho') * num('#alto') * num('#paredes');
+  const area = bruto - descuento;
+  const out = $('#resultado');
+  if (!isFinite(area) || bruto <= 0 || area <= 0) {
+    out.className = 'calc-result on';
+    out.innerHTML = '<p class="err">Revisa las medidas: la superficie a pintar debe ser mayor que cero.</p>';
+    return;
+  }
+
+  const manos = s.manos + (document.querySelector('#oscuro').checked ? 1 : 0);
+  const litros = area * manos / s.rend * DESPERDICIO;
+  const selladorL = s.sellador ? area / REND_SELLADOR * DESPERDICIO : 0;
+
+  // compra: cubetas de 19 L y garrafas de 4 L para cubrir el resto
+  const cubetas = Math.floor(litros / CUBETA);
+  const resto = litros - cubetas * CUBETA;
+  const garrafas = resto > 0 ? Math.ceil(resto / GARRAFA) : 0;
+  const compra = [cubetas && `${cubetas} cubeta${cubetas > 1 ? 's' : ''} de ${CUBETA} L`,
+                  garrafas && `${garrafas} garrafa${garrafas > 1 ? 's' : ''} de ${GARRAFA} L`].filter(Boolean).join(' + ');
+  const f = n => n.toFixed(1).replace('.', ',');
+
+  const pasos = [`Aplica ${manos} mano${manos > 1 ? 's' : ''} de pintura, dejando secar cada una según la etiqueta.`];
+  if (s.sellador) pasos.unshift(`Primero aplica el sellador (${f(selladorL)} L) y espera a que seque.`);
+
+  const texto = `Hola, calculé ${f(litros)} L de pintura para ${f(area)} m² (superficie ${sup}, ${manos} manos). ¿Me ayudan a cotizar?`;
+  out.className = 'calc-result on';
+  out.innerHTML = `
+    <h3>Necesitas ${f(litros)} litros de pintura</h3>
+    <dl>
+      <div><dt>Superficie a pintar</dt><dd>${f(area)} m²</dd></div>
+      <div><dt>Manos</dt><dd>${manos}</dd></div>
+      <div><dt>Para comprar</dt><dd>${compra}</dd></div>
+      ${s.sellador ? `<div><dt>Sellador</dt><dd>${f(selladorL)} L</dd></div>` : ''}
+    </dl>
+    <ol>${pasos.map(p => `<li>${p}</li>`).join('')}</ol>
+    <a class="btn" target="_blank" rel="noopener" href="https://wa.me/522731202510?text=${encodeURIComponent(texto)}">Pedir cotización por WhatsApp</a>`;
+}
+document.querySelector('#calc').addEventListener('input', calcular);
+document.querySelector('#calc').addEventListener('change', calcular);
+calcular();

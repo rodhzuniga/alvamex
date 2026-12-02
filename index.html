@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
 
@@ -147,6 +147,48 @@
   <div class="palettes" id="palettes"></div>
 </section>
 
+<section id="calculadora" class="sec calc">
+  <div class="calc-head">
+    <h2>¿Cuánta pintura necesitas?</h2>
+    <p>Dinos el tamaño de tus paredes y el tipo de superficie. Te calculamos los litros, las cubetas y las manos que debes dar.</p>
+  </div>
+
+  <form class="calc-form" id="calc" novalidate>
+    <fieldset>
+      <legend>¿Cómo quieres medir?</legend>
+      <label class="pick"><input type="radio" name="medida" value="m2" checked><span>Metros cuadrados</span></label>
+      <label class="pick"><input type="radio" name="medida" value="pared"><span>Ancho, alto y paredes</span></label>
+    </fieldset>
+
+    <div class="calc-grid">
+      <label class="field" data-medida="m2">Metros cuadrados a pintar
+        <input type="number" id="m2" min="1" step="0.5" value="30" inputmode="decimal"></label>
+      <label class="field" data-medida="pared" hidden>Ancho de pared (m)
+        <input type="number" id="ancho" min="0.1" step="0.1" value="4" inputmode="decimal"></label>
+      <label class="field" data-medida="pared" hidden>Alto de pared (m)
+        <input type="number" id="alto" min="0.1" step="0.1" value="2.6" inputmode="decimal"></label>
+      <label class="field" data-medida="pared" hidden>Número de paredes
+        <input type="number" id="paredes" min="1" step="1" value="4" inputmode="numeric"></label>
+      <label class="field">Descontar puertas y ventanas (m²)
+        <input type="number" id="descuento" min="0" step="0.5" value="0" inputmode="decimal"></label>
+    </div>
+
+    <fieldset>
+      <legend>Tipo de superficie</legend>
+      <label class="pick"><input type="radio" name="superficie" value="lisa" checked><span>Lisa</span></label>
+      <label class="pick"><input type="radio" name="superficie" value="rugosa"><span>Rugosa</span></label>
+      <label class="pick"><input type="radio" name="superficie" value="yeso"><span>Yeso</span></label>
+      <label class="pick"><input type="radio" name="superficie" value="tabique"><span>Tabique</span></label>
+    </fieldset>
+    <p class="note" id="superficieNota"></p>
+
+    <label class="check"><input type="checkbox" id="oscuro"> Cubro un color oscuro con uno claro (agrega una mano)</label>
+  </form>
+
+  <div class="calc-result" id="resultado" aria-live="polite"></div>
+  <p class="note">Cálculo orientativo con rendimientos típicos de la industria. Confirma con la ficha técnica del producto y con nuestros asesores antes de comprar.</p>
+</section>
+
 <section id="galeria" class="sec bleed">
   <h2 class="pad">De la tienda a tu casa</h2>
   <div class="strip" tabindex="0" aria-label="Galería, desplaza horizontalmente">
@@ -209,6 +251,6 @@
 <a class="wa" href="https://wa.me/522731202510" target="_blank" rel="noopener" aria-label="Abrir WhatsApp">
   <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.5 15.2L2 22l4.9-1.5A10 10 0 1 0 12 2Zm5.2 14c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.2-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.4.6c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.4.1.6-.1l.8-1c.2-.3.4-.2.6-.1l2 1c.3.1.5.2.5.3.1.2.1.8-.1 1.4Z"/></svg>
 </a>
-<script src="app.js?v=9"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>
