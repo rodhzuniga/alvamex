@@ -83,6 +83,7 @@ function sizeTo(img) {
   const k = Math.min(1, 1200 / img.naturalWidth);
   for (const c of [base, mask, tint, cv]) { c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k); }
   bx.drawImage(img, 0, 0, base.width, base.height);
+  bd = bx.getImageData(0, 0, base.width, base.height).data; // píxeles para la selección por color
 }
 // multiply oscurece; mezclar 25% con blanco deja el tono más cercano a la muestra
 const lighter = hex => {
@@ -124,13 +125,63 @@ function stroke(a, b) {
   mx.strokeStyle = '#fff'; mx.lineCap = 'round'; mx.lineJoin = 'round'; mx.lineWidth = brushW();
   mx.beginPath(); mx.moveTo(a[0], a[1]); mx.lineTo(b[0], b[1]); mx.stroke();
 }
+// Modo "pared": un clic selecciona la zona de color parecido (relleno por regiones).
+// Modo "pincel": se pinta arrastrando.
+let modo = 'wall', start = null, bd = null;
+
+function seleccionar(p) {
+  const w = base.width, h = base.height;
+  const x0 = Math.min(w - 1, Math.max(0, Math.round(p[0]))), y0 = Math.min(h - 1, Math.max(0, Math.round(p[1])));
+  // color de referencia: promedio de 5x5 alrededor del clic
+  let sr = 0, sg = 0, sb = 0, n = 0;
+  for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+    const x = Math.min(w - 1, Math.max(0, x0 + dx)), y = Math.min(h - 1, Math.max(0, y0 + dy)), i = (y * w + x) * 4;
+    sr += bd[i]; sg += bd[i + 1]; sb += bd[i + 2]; n++;
+  }
+  sr /= n; sg /= n; sb /= n;
+  const tol = +$('#tol').value, EDGE = 18; // EDGE: salto de luminosidad que se considera borde (muebles, molduras)
+  const lum = i => bd[i] * .299 + bd[i + 1] * .587 + bd[i + 2] * .114;
+  const md = mx.getImageData(0, 0, w, h), m = md.data;
+  const vista = new Uint8Array(w * h), pila = [y0 * w + x0];
+  vista[y0 * w + x0] = 1;
+  while (pila.length) {
+    const idx = pila.pop(), i = idx * 4, x = idx % w, y = (idx - x) / w;
+    m[i + 3] = 255;
+    for (let d = 0; d < 4; d++) {
+      const nx = x + (d === 0) - (d === 1), ny = y + (d === 2) - (d === 3);
+      if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+      const k = ny * w + nx;
+      if (vista[k]) continue;
+      vista[k] = 1;
+      const j = k * 4;
+      if (Math.hypot(bd[j] - sr, bd[j + 1] - sg, bd[j + 2] - sb) > tol) continue;
+      if (Math.abs(lum(i) - lum(j)) > EDGE) continue;
+      pila.push(k);
+    }
+  }
+  mx.putImageData(md, 0, 0);
+}
+
 cv.onpointerdown = e => {
   if (!hasPhoto) return;
+  const p = pos(e);
+  if (modo === 'wall') { start = p; return; }
   try { cv.setPointerCapture(e.pointerId); } catch {}
-  last = pos(e); dab(last); render();
+  last = p; dab(p); render();
 };
-cv.onpointermove = e => { if (!last) return; const p = pos(e); stroke(last, p); last = p; render(); };
-cv.onpointerup = cv.onpointercancel = () => { last = null; };
+cv.onpointermove = e => { if (modo !== 'brush' || !last) return; const p = pos(e); stroke(last, p); last = p; render(); };
+cv.onpointerup = e => {
+  if (modo === 'wall' && start) {
+    const p = pos(e), umbral = 8 * cv.width / cv.getBoundingClientRect().width;
+    if (Math.hypot(p[0] - start[0], p[1] - start[1]) < umbral) { seleccionar(p); render(); }
+  }
+  start = null; last = null;
+};
+cv.onpointercancel = () => { start = null; last = null; };
+document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
+  modo = b.dataset.mode;
+  document.querySelectorAll('[data-mode]').forEach(x => x.setAttribute('aria-pressed', x === b));
+});
 
 $('#swatches').innerHTML = colores.map(([n, h]) =>
   `<button type="button" role="radio" aria-checked="false" aria-label="${n}" data-hex="${h}" data-name="${n}" style="--c:${h}"></button>`).join('');
