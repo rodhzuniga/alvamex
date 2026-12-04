@@ -584,3 +584,31 @@ document.querySelectorAll('.prob').forEach(b => b.onclick = () => {
     <p>${p.pintura}</p>
     <a class="btn" target="_blank" rel="noopener" href="https://wa.me/522731202510?text=${encodeURIComponent(texto)}">Consultar con un asesor</a>`;
 });
+
+
+// Cuenta regresiva de 48 horas. La fecha de fin se guarda en el navegador de quien abre la página,
+// así que sigue corriendo aunque recargue. Si el navegador no guarda datos, se reinicia en cada visita.
+(function () {
+  const KEY = 'demo_fin_cuenta', TOTAL = 48 * 3600 * 1000;
+  let fin;
+  try {
+    fin = +localStorage.getItem(KEY);
+    if (!fin || fin - Date.now() > TOTAL) { fin = Date.now() + TOTAL; localStorage.setItem(KEY, String(fin)); }
+  } catch (e) { fin = Date.now() + TOTAL; }
+  const dos = n => String(n).padStart(2, '0');
+  const barra = document.getElementById('cuenta'), txt = document.getElementById('cuentaTxt'), num = document.getElementById('cuentaNum');
+  function actualizar() {
+    const ms = fin - Date.now();
+    if (ms <= 0) {
+      clearInterval(id);
+      barra.classList.add('fin');
+      txt.textContent = '';
+      num.textContent = 'Demostración finalizada';
+      return;
+    }
+    const s = Math.floor(ms / 1000);
+    num.textContent = `${dos(Math.floor(s / 3600))}:${dos(Math.floor(s % 3600 / 60))}:${dos(s % 60)}`;
+  }
+  const id = setInterval(actualizar, 1000);
+  actualizar();
+})();
