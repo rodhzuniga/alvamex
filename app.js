@@ -83,7 +83,7 @@ const tint = document.createElement('canvas'), tx = tint.getContext('2d');
 const reg = document.createElement('canvas'), rx = reg.getContext('2d'); // zona recién seleccionada
 const wet = document.createElement('canvas'), wx = wet.getContext('2d'); // brillo de pintura húmeda
 const msg = $('#simMsg');
-let curColor = colores[0][1], hasPhoto = false, last = null, anim = null;
+let curColor = colores[0][1], hasPhoto = false, last = null, anim = null, huboPintura = false;
 
 function sizeTo(img) {
   anim = null;
@@ -110,6 +110,7 @@ function render() {
   cx.globalCompositeOperation = 'multiply';
   cx.drawImage(tint, 0, 0);
   cx.globalCompositeOperation = 'source-over';
+  dibujarCorte();
 }
 function simColor(hex) {
   curColor = hex;
@@ -120,6 +121,7 @@ function loadRoom(src, btn) {
   const img = new Image();
   img.onload = () => {
     sizeTo(img); mx.clearRect(0, 0, mask.width, mask.height);
+    huboPintura = false; apagarCorte();
     hasPhoto = true; msg.textContent = ''; render();
     document.querySelectorAll('[data-room]').forEach(b => b.setAttribute('aria-pressed', b === btn));
   };
@@ -128,7 +130,7 @@ function loadRoom(src, btn) {
 }
 const brushW = () => +$('#brush').value * cv.width / cv.getBoundingClientRect().width;
 const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; };
-function dab(p) { mx.fillStyle = '#fff'; mx.beginPath(); mx.arc(p[0], p[1], brushW() / 2, 0, Math.PI * 2); mx.fill(); }
+function dab(p) { huboPintura = true; mx.fillStyle = '#fff'; mx.beginPath(); mx.arc(p[0], p[1], brushW() / 2, 0, Math.PI * 2); mx.fill(); }
 function stroke(a, b) {
   mx.strokeStyle = '#fff'; mx.lineCap = 'round'; mx.lineJoin = 'round'; mx.lineWidth = brushW();
   mx.beginPath(); mx.moveTo(a[0], a[1]); mx.lineTo(b[0], b[1]); mx.stroke();
@@ -177,6 +179,7 @@ function seleccionar(p) {
 // junto al rodillo que se apaga al secar. Con movimiento reducido pinta al instante.
 const reducir = matchMedia('(prefers-reduced-motion:reduce)');
 function barrer(x0, x1, y0, y1) {
+  huboPintura = true;
   terminar(true);
   if (reducir.matches || x1 - x0 < 6) { mx.drawImage(reg, 0, 0); render(); return; }
   anim = { x0, x1, y0, y1, t0: performance.now(), dur: 500 + 800 * Math.min(1, (x1 - x0) / base.width), pintado: x0, fin: 0 };
@@ -236,25 +239,114 @@ function componer(a, borde, rodando, seca) {
     r.addColorStop(0, 'rgba(0,0,0,.3)'); r.addColorStop(.5, 'rgba(255,255,255,.6)'); r.addColorStop(1, 'rgba(0,0,0,.3)');
     cx.fillStyle = r; cx.fillRect(borde - rw / 2, a.y0 - 6, rw, a.y1 - a.y0 + 12);
   }
+  dibujarCorte();
 }
+
+// Antes y después: una línea con asa que se arrastra. A la izquierda se ve la foto original y a la
+// derecha la pintada. Al soltar conserva la inercia; con movimiento reducido salta sin animar.
+let comparando = false, corte = 1, arrastre = false, vel = 0, ult = null;
+const topeCorte = v => Math.min(.98, Math.max(.02, v));
+const pxPantalla = () => cv.width / cv.getBoundingClientRect().width; // px de pantalla -> px de lienzo
+function etiqueta(texto, x, y, k, derecha) {
+  cx.font = `700 ${13 * k}px Archivo, system-ui, sans-serif`;
+  const w = cx.measureText(texto).width + 20 * k, h = 26 * k, x0 = derecha ? x - w : x;
+  cx.fillStyle = 'rgba(5,10,20,.72)'; cx.beginPath();
+  if (cx.roundRect) cx.roundRect(x0, y, w, h, h / 2); else cx.rect(x0, y, w, h);
+  cx.fill();
+  cx.fillStyle = '#fff'; cx.textBaseline = 'middle'; cx.fillText(texto, x0 + 10 * k, y + h / 2 + k);
+}
+function dibujarCorte() {
+  if (!comparando) return;
+  const w = cv.width, h = cv.height, sx = Math.round(corte * w), k = pxPantalla(), cy = h / 2, r = 22 * k;
+  if (sx > 0) cx.drawImage(base, 0, 0, sx, h, 0, 0, sx, h);
+  cx.fillStyle = 'rgba(0,0,0,.28)'; cx.fillRect(sx - 3 * k, 0, 6 * k, h);   // borde oscuro para que se vea sobre paredes claras
+  cx.fillStyle = '#fff'; cx.fillRect(sx - 1.5 * k, 0, 3 * k, h);
+  cx.shadowColor = 'rgba(0,0,0,.4)'; cx.shadowBlur = 10 * k; cx.shadowOffsetY = 3 * k;
+  cx.beginPath(); cx.arc(sx, cy, r, 0, Math.PI * 2); cx.fill();
+  cx.shadowColor = 'transparent'; cx.shadowBlur = 0; cx.shadowOffsetY = 0;
+  cx.strokeStyle = '#0d1b2e'; cx.lineWidth = 2.5 * k; cx.lineCap = 'round'; cx.lineJoin = 'round';
+  const a = 6 * k, g = 4 * k;
+  cx.beginPath();
+  cx.moveTo(sx - g, cy - a); cx.lineTo(sx - g - a, cy); cx.lineTo(sx - g, cy + a);
+  cx.moveTo(sx + g, cy - a); cx.lineTo(sx + g + a, cy); cx.lineTo(sx + g, cy + a);
+  cx.stroke();
+  if (sx > 90 * k) etiqueta('Antes', 14 * k, 14 * k, k, false);
+  if (w - sx > 120 * k) etiqueta('Después', w - 14 * k, 14 * k, k, true);
+  const rv = Math.round(corte * 100), campo = $('#corte');
+  if (+campo.value !== rv) campo.value = rv;
+}
+function apagarCorte() {
+  comparando = false; arrastre = false; corte = 1;
+  $('#cmp').setAttribute('aria-pressed', 'false'); $('#corteWrap').hidden = true;
+}
+function animarCorte(de, a, ms, fin) {
+  const t0 = performance.now();
+  if (reducir.matches) { corte = a; if (fin) fin(); else render(); return; }
+  (function paso(ahora) {
+    const t = Math.min(1, (ahora - t0) / ms), e = 1 - Math.pow(1 - t, 4); // exponencial: entra rápido y se asienta
+    corte = de + (a - de) * e; render();
+    if (t < 1) requestAnimationFrame(paso); else if (fin) fin();
+  })(t0);
+}
+function inercia() {
+  let v = vel, previo = performance.now();
+  if (reducir.matches || Math.abs(v) < .0003) return;
+  (function paso(ahora) {
+    const dt = Math.min(32, ahora - previo); previo = ahora;
+    corte = topeCorte(corte + v * dt); v *= Math.pow(.92, dt / 16); render();
+    if (comparando && !arrastre && Math.abs(v) > .00006 && corte > .02 && corte < .98) requestAnimationFrame(paso);
+  })(previo);
+}
+$('#cmp').onclick = () => {
+  if (!comparando) {
+    if (!huboPintura) { msg.textContent = 'Primero pinta una pared y luego compara.'; return; }
+    msg.textContent = ''; comparando = true; corte = 1;
+    $('#cmp').setAttribute('aria-pressed', 'true'); $('#corteWrap').hidden = false;
+    animarCorte(1, .5, 700);
+  } else {
+    $('#cmp').setAttribute('aria-pressed', 'false'); $('#corteWrap').hidden = true;
+    animarCorte(corte, 1, 450, () => { comparando = false; render(); });
+  }
+};
+$('#corte').oninput = e => { corte = topeCorte(e.target.value / 100); render(); };
 
 cv.onpointerdown = e => {
   if (!hasPhoto) return;
   const p = pos(e);
+  if (comparando && Math.abs(p[0] - corte * cv.width) < 30 * pxPantalla()) { // se agarra la línea, no se pinta
+    arrastre = true; vel = 0; ult = null;
+    try { cv.setPointerCapture(e.pointerId); } catch {}
+    return;
+  }
   if (modo === 'wall') { start = p; return; }
   terminar(true);
   try { cv.setPointerCapture(e.pointerId); } catch {}
   last = p; dab(p); render();
 };
-cv.onpointermove = e => { if (modo !== 'brush' || !last) return; const p = pos(e); stroke(last, p); last = p; render(); };
+cv.onpointermove = e => {
+  if (arrastre) {
+    const nuevo = topeCorte(pos(e)[0] / cv.width), ahora = performance.now();
+    if (ult && ahora > ult.t) vel = .6 * vel + .4 * ((nuevo - ult.c) / (ahora - ult.t)); // suavizado de la velocidad
+    ult = { t: ahora, c: nuevo }; corte = nuevo; render();
+    return;
+  }
+  if (modo !== 'brush' || !last) return;
+  const p = pos(e); stroke(last, p); last = p; render();
+};
 cv.onpointerup = e => {
+  if (arrastre) {
+    arrastre = false;
+    if (!ult || performance.now() - ult.t > 80) vel = 0; // si frenó antes de soltar, no hay inercia
+    inercia();
+    return;
+  }
   if (modo === 'wall' && start) {
     const p = pos(e), umbral = 8 * cv.width / cv.getBoundingClientRect().width;
     if (Math.hypot(p[0] - start[0], p[1] - start[1]) < umbral) seleccionar(p);
   }
   start = null; last = null;
 };
-cv.onpointercancel = () => { start = null; last = null; };
+cv.onpointercancel = () => { arrastre = false; start = null; last = null; };
 document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
   modo = b.dataset.mode;
   document.querySelectorAll('[data-mode]').forEach(x => x.setAttribute('aria-pressed', x === b));
@@ -265,8 +357,8 @@ $('#swatches').innerHTML = colores.map(([n, h]) =>
 $('#swatches').onclick = e => { const b = e.target.closest('button'); if (b) paint(b.dataset.hex, b.dataset.name); };
 document.querySelectorAll('[data-room]').forEach(b => b.onclick = () => loadRoom(b.dataset.room, b));
 $('#upfile').onchange = e => { const f = e.target.files[0]; if (f) { loadRoom(URL.createObjectURL(f), null); } };
-$('#clear').onclick = () => { anim = null; mx.clearRect(0, 0, mask.width, mask.height); render(); };
-$('#fill').onclick = () => { anim = null; mx.fillStyle = '#fff'; mx.fillRect(0, 0, mask.width, mask.height); render(); };
+$('#clear').onclick = () => { anim = null; huboPintura = false; apagarCorte(); mx.clearRect(0, 0, mask.width, mask.height); render(); };
+$('#fill').onclick = () => { anim = null; huboPintura = true; mx.fillStyle = '#fff'; mx.fillRect(0, 0, mask.width, mask.height); render(); };
 
 // Primera pintada: el rodillo cubre la portada al cargar
 loadRoom('img/room_sala.jpg', document.querySelector('[data-room="img/room_sala.jpg"]'));
